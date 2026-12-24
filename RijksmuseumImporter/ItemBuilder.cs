@@ -26,7 +26,7 @@ namespace RijksmuseumImporter
     /// by the sibling IiifImporter tool. </summary>
     public static class ItemBuilder
     {
-        public static async Task<ItemBuildResult> BuildAsync(RijksmuseumRecord record, string identifierUrl, string bibId, string vid, IReadOnlyList<string> aggregationCodes, IReadOnlyDictionary<string, string> setNameLookup, HttpClient http)
+        public static async Task<ItemBuildResult> BuildAsync(RijksmuseumRecord record, string identifierUrl, string bibId, string vid, IReadOnlyList<string> aggregationCodes, IReadOnlyDictionary<string, string> setNameLookup, HttpClient http, string? catalogTitle = null, string? sourceCode = null, string? sourceName = null)
         {
             var item = new SobekCM_Item
             {
@@ -47,7 +47,25 @@ namespace RijksmuseumImporter
                 item.Behaviors.Add_Aggregation(code);
 
             // ----- Title -----
-            bibInfo.Main_Title.Title = !string.IsNullOrWhiteSpace(record.Title) ? record.Title : "Untitled";
+            // A curated list's own title wins, keeping the museum's title as an alternative.
+            string recordTitle = !string.IsNullOrWhiteSpace(record.Title) ? record.Title : "Untitled";
+            if (string.IsNullOrWhiteSpace(catalogTitle))
+            {
+                bibInfo.Main_Title.Title = recordTitle;
+            }
+            else
+            {
+                bibInfo.Main_Title.Title = catalogTitle;
+                if (!string.IsNullOrWhiteSpace(record.Title) && !string.Equals(record.Title, catalogTitle, StringComparison.OrdinalIgnoreCase))
+                    bibInfo.Add_Other_Title(record.Title, Title_Type_Enum.Alternative).Language = "nl";
+            }
+
+            // ----- Source institution -----
+            if (!string.IsNullOrWhiteSpace(sourceCode))
+            {
+                bibInfo.Source.Code = sourceCode;
+                bibInfo.Source.Statement = sourceName ?? string.Empty;
+            }
 
             // ----- Creator -----
             if (!string.IsNullOrWhiteSpace(record.Creator))
@@ -61,6 +79,9 @@ namespace RijksmuseumImporter
             if (!string.IsNullOrWhiteSpace(record.Date))
                 bibInfo.Origin_Info.Date_Issued = record.Date;
 
+            if (record.OtherDates.Count > 0)
+                bibInfo.Add_Note("Other dates in the museum's record: " + string.Join("; ", record.OtherDates));
+
             // ----- Description -----
             if (!string.IsNullOrWhiteSpace(record.Description))
                 bibInfo.Add_Abstract(record.Description, "nl");
@@ -73,9 +94,9 @@ namespace RijksmuseumImporter
             if (!string.IsNullOrWhiteSpace(record.AccessionNumber))
                 bibInfo.Add_Identifier(record.AccessionNumber, "Accession Number");
 
-            // ----- Genre (kept as the original Dutch dc:type term) -----
-            if (!string.IsNullOrWhiteSpace(record.Type))
-                bibInfo.Add_Genre(record.Type);
+            // ----- Genres (kept as the original Dutch dc:type terms) -----
+            foreach (string type in record.Types)
+                bibInfo.Add_Genre(type);
 
             // ----- Topical subjects (dc:subject, plus the names of every OAI set this record
             // belongs to - resolved via setNameLookup, skipping anything already present as a
@@ -99,8 +120,8 @@ namespace RijksmuseumImporter
             }
 
             // ----- Geographic coverage -----
-            if (!string.IsNullOrWhiteSpace(record.Coverage))
-                bibInfo.Add_Subject().Add_Geographic(record.Coverage);
+            foreach (string coverage in record.Coverages)
+                bibInfo.Add_Subject().Add_Geographic(coverage);
 
             // ----- Rights -----
             if (!string.IsNullOrWhiteSpace(record.Rights))

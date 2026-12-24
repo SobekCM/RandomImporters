@@ -28,10 +28,20 @@ namespace RijksmuseumImporter
                 return 1;
             }
 
-            List<string> identifiers = File.ReadAllLines(options.IdentifierListPath)
-                .Select(line => line.Trim())
-                .Where(line => line.Length > 0)
-                .ToList();
+            CuratedList? curatedList = null;
+            List<string> identifiers;
+            if (options.IdentifierListPath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                curatedList = CuratedList.Read(options.IdentifierListPath);
+                identifiers = curatedList.Identifiers;
+            }
+            else
+            {
+                identifiers = File.ReadAllLines(options.IdentifierListPath)
+                    .Select(line => line.Trim())
+                    .Where(line => line.Length > 0)
+                    .ToList();
+            }
 
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var uniqueIdentifiers = new List<string>();
@@ -91,7 +101,8 @@ namespace RijksmuseumImporter
                     (RijksmuseumRecord record, string rawXml) = await fetcher.FetchAsync(identifier);
                     await File.WriteAllTextAsync(Path.Combine(itemFolder, "oai_record.xml"), rawXml);
 
-                    ItemBuildResult result = await ItemBuilder.BuildAsync(record, identifier, bibId, vid, options.AggregationCodes, setNameLookup, http);
+                    ItemBuildResult result = await ItemBuilder.BuildAsync(record, identifier, bibId, vid, options.AggregationCodes, setNameLookup, http,
+                        curatedList?.Title(identifier), options.SourceCode, options.SourceName);
 
                     foreach (string unmapped in record.UnmappedFields)
                         Console.WriteLine($"  [{bibId}] unmapped metadata field: {unmapped}");
@@ -112,14 +123,15 @@ namespace RijksmuseumImporter
                             }
                         }
 
-                        if (result.Pages.Count > 0)
-                            result.Item.Behaviors.Main_Thumbnail = result.Pages[0].FileName;
+                        // The main thumbnail is left blank: the Builder makes the thumbnails
+                        // and chooses it.
                     }
 
                     result.Item.Source_Directory = itemFolder;
                     result.Item.Save_METS();
 
                     Console.WriteLine($"[{bibId}] {identifier} -> {itemFolder}");
+                    curatedList?.Assigned(identifier, bibId, vid);
                     successCount++;
                 }
                 catch (Exception ex)
@@ -137,6 +149,14 @@ namespace RijksmuseumImporter
                     int jitteredDelayMs = (int) (options.DelayMs * (1.0 + random.NextDouble()));
                     await Task.Delay(jitteredDelayMs);
                 }
+            }
+
+            if (curatedList != null)
+            {
+                string manifestPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.OutputFolder));
+                manifestPath = Path.Combine(Path.GetDirectoryName(manifestPath) ?? manifestPath, $"{options.StartBibId}_manifest.csv");
+                curatedList.Write_Manifest(manifestPath);
+                Console.WriteLine($"Wrote {manifestPath}");
             }
 
             Console.WriteLine($"Done. {successCount} succeeded, {failureCount} failed.");

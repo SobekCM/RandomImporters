@@ -10,14 +10,17 @@ namespace RijksmuseumImporter
         public string? Title { get; set; }
         public string? Creator { get; set; }
         public string? Date { get; set; }
+
+        /// <summary> Any further dc:date values, e.g. the date of a later printing </summary>
+        public List<string> OtherDates { get; } = new();
         public string? Description { get; set; }
         public List<string> Formats { get; } = new();
         public string? AccessionNumber { get; set; }
         public List<string> ImageUrls { get; } = new();
         public string? Rights { get; set; }
-        public string? Type { get; set; }
+        public List<string> Types { get; } = new();
         public List<string> Subjects { get; } = new();
-        public string? Coverage { get; set; }
+        public List<string> Coverages { get; } = new();
 
         /// <summary> Every setSpec code this record belongs to, from its own GetRecord header
         /// (e.g. "260239", "26112") - resolved to human-readable set names via SetNameLookup. </summary>
@@ -46,14 +49,24 @@ namespace RijksmuseumImporter
 
             var record = new RijksmuseumRecord
             {
-                Title = dcElement.Element(dc + "title")?.Value,
+                Title = CleanWhitespace(dcElement.Element(dc + "title")?.Value),
                 Creator = dcElement.Element(dc + "creator")?.Value,
                 Date = dcElement.Element(dc + "date")?.Value,
                 Description = dcElement.Element(dc + "description")?.Value,
-                Rights = dcElement.Element(dc + "rights")?.Value,
-                Type = dcElement.Element(dc + "type")?.Value,
-                Coverage = dcElement.Element(dc + "coverage")?.Value
+                Rights = dcElement.Element(dc + "rights")?.Value
             };
+
+            record.Types.AddRange(dcElement.Elements(dc + "type").Select(e => e.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
+            record.Coverages.AddRange(dcElement.Elements(dc + "coverage").Select(e => e.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
+            record.OtherDates.AddRange(dcElement.Elements(dc + "date").Skip(1).Select(e => e.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
+
+            // Only the first of these is used (a second creator is usually another form of the
+            // same name, e.g. "anoniem" / "anonymous"), so report the rest.
+            foreach (string name in new[] { "title", "creator", "description" })
+            {
+                foreach (XElement extra in dcElement.Elements(dc + name).Skip(1))
+                    record.UnmappedFields.Add($"additional dc:{name} = {extra.Value}");
+            }
 
             record.Formats.AddRange(dcElement.Elements(dc + "format").Select(e => e.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
             record.Subjects.AddRange(dcElement.Elements(dc + "subject").Select(e => e.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
@@ -80,6 +93,11 @@ namespace RijksmuseumImporter
             }
 
             return record;
+        }
+
+        private static string? CleanWhitespace(string? value)
+        {
+            return value == null ? null : string.Join(' ', value.Split((char[]?) null, StringSplitOptions.RemoveEmptyEntries));
         }
     }
 }

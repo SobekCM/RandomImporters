@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Code\SobekCM_Resource_Object\SobekCM_Resource_Object.csproj" />
+    <ProjectReference Include="..\..\SobekCM-Web-Application\Code\SobekCM_Resource_Object\SobekCM_Resource_Object.csproj" />
   </ItemGroup>
 
 </Project>

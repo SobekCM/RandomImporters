@@ -22,10 +22,19 @@ namespace RijksmuseumImporter
                 string? setName = setElement.Elements().FirstOrDefault(e => e.Name.LocalName == "setName")?.Value;
 
                 if (!string.IsNullOrWhiteSpace(setSpec) && !string.IsNullOrWhiteSpace(setName))
-                    lookup[setSpec] = setName;
+                    lookup[setSpec] = DutchName(setName);
             }
 
             return lookup;
+        }
+
+        /// <summary> Since late 2026 many set names are bilingual, "paintings / schilderijen".
+        /// Keeps the Dutch half, which is what the names were before, so the subjects match
+        /// those of the items imported earlier. </summary>
+        private static string DutchName(string setName)
+        {
+            int separator = setName.IndexOf(" / ", StringComparison.Ordinal);
+            return separator < 0 ? setName.Trim() : setName[(separator + 3)..].Trim();
         }
     }
 }

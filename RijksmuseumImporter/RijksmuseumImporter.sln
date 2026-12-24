@@ -5,9 +5,9 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RijksmuseumImporter", "RijksmuseumImporter.csproj", "{70E0B835-B0DF-491A-81AD-3F246A2A2A4D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SobekCM_Resource_Object", "..\..\Code\SobekCM_Resource_Object\SobekCM_Resource_Object.csproj", "{593B35FE-509B-4509-BFDC-5B2E215C0FA7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SobekCM_Resource_Object", "..\..\SobekCM-Web-Application\Code\SobekCM_Resource_Object\SobekCM_Resource_Object.csproj", "{593B35FE-509B-4509-BFDC-5B2E215C0FA7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SobekCM_Tools", "..\..\Code\SobekCM_Tools\SobekCM_Tools.csproj", "{FDBE42D6-E3BD-435C-8BE6-35EE29AE9CA5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SobekCM_Tools", "..\..\SobekCM-Web-Application\Code\SobekCM_Tools\SobekCM_Tools.csproj", "{FDBE42D6-E3BD-435C-8BE6-35EE29AE9CA5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
